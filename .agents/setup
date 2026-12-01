@@ -19,7 +19,8 @@ step() {
   shift
   local started=$SECONDS
   printf '==> %s\n' "$label"
-  "$@"
+  # Return explicitly: errexit is off inside a function called before `||`.
+  "$@" || return $?
   printf '<== %s (%ss)\n' "$label" "$((SECONDS - started))"
 }
 
