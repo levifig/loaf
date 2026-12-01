@@ -179,6 +179,11 @@ SOURCE_COMMIT="$(git rev-parse HEAD)"
 if [[ ! -x "$ROOT/bin/loaf" || ! -x "$NATIVE" || ! -f "$BUILD_MARKER" ]] || \
   [[ "$(cat "$BUILD_MARKER" 2>/dev/null || true)" != "$SOURCE_COMMIT" ]]; then
   step "Build Loaf CLI" go run ./cmd/loafdev build-go
+  # Compile test and vet packages into the snapshot's build cache so the first
+  # `make test` or `make verify-local` in a fresh Orb does not start cold.
+  # A compile or vet failure is the agent's to fix, not a reason to fail setup.
+  step "Warm Go test and vet caches" bash -c "go test -run '^$' ./... >/dev/null && go vet ./..." ||
+    printf 'Warning: Go test/vet cache warm-up failed; continuing.\n' >&2
   printf '%s\n' "$SOURCE_COMMIT" > "$BUILD_MARKER"
 else
   printf '==> Loaf CLI already built for %s\n' "${SOURCE_COMMIT:0:12}"
