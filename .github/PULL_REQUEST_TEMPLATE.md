@@ -8,7 +8,7 @@
 
 <!-- Link the selected canonical native issue or issues. Read their current scope and completion criteria; do not create a competing work record here. -->
 
-<!-- Fill this single JSON declaration with every implemented canonical Issue URL. An empty array fails coverage. Incidental mentions and closing keywords do not declare the work set. Release-only promotion uses an empty array plus "release_only":true and is validated against the actual diff. -->
+<!-- Fill this single JSON declaration with every implemented canonical Issue URL. Put an Issue that needs no changelog entry under "no_entry" instead of "issues", and say why in the Summary. A declaration naming no Issue fails coverage. Incidental mentions and closing keywords do not declare the work set. Release-only promotion uses an empty array plus "release_only":true and is validated against the actual diff. -->
 <!-- loaf:implemented-issues {"issues":[]} -->
 
 ## Verification

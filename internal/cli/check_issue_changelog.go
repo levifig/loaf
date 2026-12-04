@@ -17,7 +17,7 @@ type issueChangelogRequest struct {
 }
 
 func writeCheckIssueChangelogHelp(out io.Writer) {
-	writeUsageHelp(out, "loaf check issue-changelog --repository owner/repo --base <ref> --head <ref|WORKTREE> (--pr-body-file <file> | --issue <URL>... | --release-only) [--json]", "Require changed Unreleased entries for every explicitly declared implemented Issue. --event-file accepts a GitHub pull_request event instead of base/head/declaration flags. Reads only; WORKTREE includes local staged/unstaged content, while pre-PR and CI check committed HEAD. This validates structural coverage, not tracker identity or semantic accuracy.", "--repository    GitHub code repository owner/repo (also for Linear work)\n--base          Actual review base ref or commit\n--head          Candidate ref or WORKTREE\n--pr-body-file  Read the single implemented Issues JSON declaration\n--issue         Local equivalent: repeat a canonical GitHub or short Linear Issue URL\n--release-only  Local equivalent for exact promotion of existing notes only\n--event-file    GitHub pull_request event: read exact base/head/body as data\n--json          Output pass/fail and errors as JSON")
+	writeUsageHelp(out, "loaf check issue-changelog --repository owner/repo --base <ref> --head <ref|WORKTREE> (--pr-body-file <file> | --issue <URL>... --no-entry <URL>... | --release-only) [--json]", "Require changed Unreleased entries for every explicitly declared implemented Issue except those declared as needing no entry. --event-file accepts a GitHub pull_request event instead of base/head/declaration flags. Reads only; WORKTREE includes local staged/unstaged content, while pre-PR and CI check committed HEAD. This validates structural coverage, not tracker identity or semantic accuracy.", "--repository    GitHub code repository owner/repo (also for Linear work)\n--base          Actual review base ref or commit\n--head          Candidate ref or WORKTREE\n--pr-body-file  Read the single implemented Issues JSON declaration\n--issue         Local equivalent: repeat a canonical GitHub or short Linear Issue URL\n--no-entry      Local equivalent: repeat an implemented Issue URL that needs no changelog entry\n--release-only  Local equivalent for exact promotion of existing notes only\n--event-file    GitHub pull_request event: read exact base/head/body as data\n--json          Output pass/fail and errors as JSON")
 }
 
 type changelogIssueFlags []string
@@ -28,7 +28,7 @@ func (f *changelogIssueFlags) Set(value string) error { *f = append(*f, value); 
 func (r Runner) runCheckIssueChangelog(args []string, out, errOut io.Writer, root string) error {
 	var request issueChangelogRequest
 	var bodyFile, eventFile string
-	var issues changelogIssueFlags
+	var issues, noEntry changelogIssueFlags
 	var releaseOnly, jsonOutput bool
 	flags := flag.NewFlagSet("issue-changelog", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -38,6 +38,7 @@ func (r Runner) runCheckIssueChangelog(args []string, out, errOut io.Writer, roo
 	flags.StringVar(&bodyFile, "pr-body-file", "", "")
 	flags.StringVar(&eventFile, "event-file", "", "")
 	flags.Var(&issues, "issue", "")
+	flags.Var(&noEntry, "no-entry", "")
 	flags.BoolVar(&releaseOnly, "release-only", false, "")
 	flags.BoolVar(&jsonOutput, "json", false, "")
 	err := uniqueIssueChangelogFlags(args)
@@ -55,11 +56,11 @@ func (r Runner) runCheckIssueChangelog(args []string, out, errOut io.Writer, roo
 		if eventFile != "" {
 			sources++
 		}
-		if len(issues) != 0 || releaseOnly {
+		if len(issues) != 0 || len(noEntry) != 0 || releaseOnly {
 			sources++
 		}
 		if sources != 1 {
-			err = fmt.Errorf("choose exactly one declaration input: --pr-body-file, --event-file, or --issue / --release-only")
+			err = fmt.Errorf("choose exactly one declaration input: --pr-body-file, --event-file, or --issue / --no-entry / --release-only")
 		}
 	}
 	if err == nil && eventFile != "" {
@@ -75,7 +76,7 @@ func (r Runner) runCheckIssueChangelog(args []string, out, errOut io.Writer, roo
 			request.declaration, err = parseImplementedIssues(body, request.repository)
 		}
 	} else if err == nil {
-		request.declaration = implementedIssues{Issues: []string(issues), ReleaseOnly: releaseOnly}
+		request.declaration = implementedIssues{Issues: []string(issues), NoEntry: []string(noEntry), ReleaseOnly: releaseOnly}
 	}
 	if err == nil {
 		err = checkIssueChangelog(root, request)
@@ -98,7 +99,7 @@ func uniqueIssueChangelogFlags(args []string) error {
 			}
 			continue
 		}
-		if name != "--issue" && seen[name] {
+		if name != "--issue" && name != "--no-entry" && seen[name] {
 			return fmt.Errorf("ambiguous repeated option %s", name)
 		}
 		seen[name] = true

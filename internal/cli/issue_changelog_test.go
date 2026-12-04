@@ -38,6 +38,10 @@ func TestImplementedIssuesDeclaration(t *testing.T) {
 		{"pull-request", strings.ReplaceAll(coverageDeclaration, "/issues/", "/pull/"), false},
 		{"noncanonical", strings.ReplaceAll(coverageDeclaration, "/284", "/0284"), false},
 		{"release-with-work", strings.Replace(coverageDeclaration, "} -->", `,"release_only":true} -->`, 1), false},
+		{"no-entry-only", `<!-- loaf:implemented-issues {"issues":[],"no_entry":["` + coverageIssue + `"]} -->`, true},
+		{"no-entry-pull-request", `<!-- loaf:implemented-issues {"issues":[],"no_entry":["https://github.com/levifig/loaf/pull/284"]} -->`, false},
+		{"entry-and-no-entry", `<!-- loaf:implemented-issues {"issues":["` + coverageIssue + `"],"no_entry":["` + coverageIssue + `"]} -->`, false},
+		{"release-with-no-entry", `<!-- loaf:implemented-issues {"issues":[],"no_entry":["` + coverageIssue + `"],"release_only":true} -->`, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -105,6 +109,18 @@ func TestIssueChangelogCoverage(t *testing.T) {
 		t.Fatalf("missing second issue: %v", err)
 	}
 	if err := validateIssueChangelogCoverage(base, coverageChangelog(fmt.Sprintf("- Enforce coverage %s ([#285](%s)).", coverageLink, second)), declaration); err != nil {
+		t.Fatal(err)
+	}
+	// A repository-only Issue declared under no_entry needs no entry; a
+	// release-notable Issue beside it still does.
+	if err := validateIssueChangelogCoverage(base, base, implementedIssues{NoEntry: []string{second}}); err != nil {
+		t.Fatalf("no-entry Issue blocked: %v", err)
+	}
+	mixed := implementedIssues{Issues: []string{coverageIssue}, NoEntry: []string{second}}
+	if err := validateIssueChangelogCoverage(base, base, mixed); err == nil || !strings.Contains(err.Error(), coverageIssue) || strings.Contains(err.Error(), second) {
+		t.Fatalf("release-notable Issue beside a no-entry Issue: %v", err)
+	}
+	if err := validateIssueChangelogCoverage(base, coverageChangelog(old+"\n- Enforce coverage "+coverageLink+"."), mixed); err != nil {
 		t.Fatal(err)
 	}
 }
