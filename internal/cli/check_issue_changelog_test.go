@@ -145,6 +145,28 @@ func TestIssueChangelogCLIAndEventParityPreserveTree(t *testing.T) {
 	}
 }
 
+func TestIssueChangelogNoEntryDeclaration(t *testing.T) {
+	repo := coverageRepo(t)
+	body := filepath.Join(t.TempDir(), "body.md")
+	writeFile(t, body, `<!-- loaf:implemented-issues {"issues":[],"no_entry":["`+coverageIssue+`"]} -->`)
+	for _, tc := range []struct {
+		args  []string
+		valid bool
+	}{
+		{[]string{"--no-entry", coverageIssue}, true},
+		{[]string{"--pr-body-file", body}, true},
+		{[]string{"--issue", coverageIssue}, false},
+		{[]string{"--issue", coverageIssue, "--no-entry", "https://github.com/levifig/loaf/issues/285"}, false},
+		{[]string{"--no-entry", coverageIssue, "--release-only"}, false},
+	} {
+		var output bytes.Buffer
+		err := (Runner{WorkingDir: repo, Stdout: &output}).Run(append([]string{"check", "issue-changelog", "--repository", coverageRepository, "--json", "--base", "main", "--head", "HEAD"}, tc.args...))
+		if (err == nil) != tc.valid {
+			t.Fatalf("%v: valid=%v error=%v output=%s", tc.args, tc.valid, err, output.String())
+		}
+	}
+}
+
 func TestIssueChangelogMissingContext(t *testing.T) {
 	repo := coverageRepo(t)
 	for _, tc := range []struct{ name, base, head, repository string }{

@@ -17,9 +17,12 @@ const implementedIssuesMarker = "<!-- loaf:implemented-issues "
 
 // This declaration is structural input, never an assertion that the URLs are
 // real Issues or that they exhaust the implementation. The main agent and Ship
-// must verify those facts through the selected tracker connection.
+// must verify those facts through the selected tracker connection. NoEntry
+// lists implemented Issues declared repository-only; whether they really are
+// is likewise for Ship to judge from the diff.
 type implementedIssues struct {
 	Issues      []string `json:"issues"`
+	NoEntry     []string `json:"no_entry,omitempty"`
 	ReleaseOnly bool     `json:"release_only,omitempty"`
 }
 
@@ -67,7 +70,7 @@ func parseImplementedIssues(body, repository string) (implementedIssues, error) 
 			return declaration, fmt.Errorf("duplicate or invalid implemented Issues field %q", key)
 		}
 		seen[key] = true
-		if key != "issues" && key != "release_only" {
+		if key != "issues" && key != "no_entry" && key != "release_only" {
 			return declaration, fmt.Errorf("unknown implemented Issues field %q; field names are exact", key)
 		}
 		var value json.RawMessage
@@ -97,16 +100,25 @@ func validateImplementedIssues(declaration implementedIssues, repository string)
 		return fmt.Errorf("--repository must be an explicit GitHub owner/repo")
 	}
 	if declaration.ReleaseOnly {
-		if len(declaration.Issues) != 0 {
-			return fmt.Errorf("release_only requires an empty issues array; implemented work is not a release-only movement")
+		if len(declaration.Issues) != 0 || len(declaration.NoEntry) != 0 {
+			return fmt.Errorf("release_only requires empty issues and no_entry arrays; implemented work is not a release-only movement")
 		}
 		return nil
 	}
-	if len(declaration.Issues) == 0 {
-		return fmt.Errorf("implemented Issues declaration is empty; declare every implemented Issue URL")
+	if len(declaration.Issues) == 0 && len(declaration.NoEntry) == 0 {
+		return fmt.Errorf("implemented Issues declaration is empty; declare every implemented Issue URL, under no_entry when it needs no changelog entry")
+	}
+	needsEntry := map[string]bool{}
+	for _, issue := range declaration.Issues {
+		needsEntry[issue] = true
+	}
+	for _, issue := range declaration.NoEntry {
+		if needsEntry[issue] {
+			return fmt.Errorf("%s is declared in both issues and no_entry; an Issue either needs a changelog entry or does not", issue)
+		}
 	}
 	seen := map[string]bool{}
-	for _, issue := range declaration.Issues {
+	for _, issue := range append(append([]string{}, declaration.Issues...), declaration.NoEntry...) {
 		match := changelogIssueRE.FindStringSubmatch(issue)
 		if match != nil {
 			if match[1] != repository {

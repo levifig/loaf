@@ -182,7 +182,10 @@ func TestChangelogRulesHaveOneOwner(t *testing.T) {
 	repo := testRepositoryRoot(t)
 	owner := readBuildFileString(t, filepath.Join(repo, filepath.FromSlash(changelogRulesOwner)))
 	for _, rule := range []string{
-		"Every implemented canonical work record gets a new or substantively updated Unreleased entry",
+		"Use the repository's own documented rule for which changes get an entry.",
+		"An implemented canonical work record that is release-notable gets a new or substantively updated Unreleased entry.",
+		"what the software does, or how its release artifacts are built, deployed, or run",
+		"A repository-only record, one that changes only how contributors work on the repository, gets no entry",
 		"An unchanged, already released, unrelated, or formatting-only entry does not cover new implementation.",
 		"run its coverage gate against the actual review base and candidate",
 		"A release title, tag, or skip label alone is not proof.",
@@ -198,6 +201,8 @@ func TestChangelogRulesHaveOneOwner(t *testing.T) {
 		"Common Changelog", "Keep a Changelog", "`Changed`, `Added`", "Changed | Added", "release-facing",
 		// The required-entry rules.
 		"substantively updated Unreleased", "formatting-only", "skip label", "regardless of change size or category",
+		// The default release-notable rule and its repository-only exclusions.
+		"how its release artifacts are built", "CODEOWNERS", "Dependabot", "test tooling",
 	}
 	err := filepath.WalkDir(filepath.Join(repo, "content"), func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || filepath.Ext(path) != ".md" {
@@ -231,9 +236,13 @@ func TestChangelogRulesHaveOneOwner(t *testing.T) {
 			t.Errorf("%s mentions changelogs without naming the %s", rel, changelogRulesRoute)
 		}
 	}
-	// Ship keeps its gate: coverage is defined by release but still blocks.
-	if ship := readBuildFileString(t, filepath.Join(repo, "content", "skills", "ship", "SKILL.md")); !strings.Contains(ship, "Missing coverage blocks Approve and Done.") {
-		t.Error("ship lost the rule that missing changelog coverage blocks Approve and Done")
+	if strings.Contains(owner, "whatever its size or category") {
+		t.Errorf("%s requires an entry for every record again; repository-only records need none", changelogRulesOwner)
+	}
+	// Ship keeps its gate: release defines which records need an entry, and a
+	// missing one still blocks.
+	if ship := readBuildFileString(t, filepath.Join(repo, "content", "skills", "ship", "SKILL.md")); !strings.Contains(ship, "A release-notable record without an entry blocks Approve and Done.") {
+		t.Error("ship lost the rule that a release-notable record without a changelog entry blocks Approve and Done")
 	}
 }
 

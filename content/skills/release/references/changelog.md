@@ -16,10 +16,13 @@ These are the only changelog rules Loaf ships. Implement, ship, and other skills
 
 ## When an Entry Is Required
 
-- Every implemented canonical work record gets a new or substantively updated Unreleased entry, whatever its size or category: fixes, tests, docs, maintenance, and features. Link each record using the repository's reference convention. One accurate entry may cover several records; refining an existing entry is better than adding a duplicate.
+Use the repository's own documented rule for which changes get an entry. When it documents none, this is the default:
+
+- An implemented canonical work record that is release-notable gets a new or substantively updated Unreleased entry. A change is release-notable when it changes what the software does, or how its release artifacts are built, deployed, or run, whatever its size: features, fixes, removals, shipped content and documentation, dependencies the release runs, packaging, and install or upgrade behavior. Link each record using the repository's reference convention. One accurate entry may cover several records; refining an existing entry is better than adding a duplicate.
+- A repository-only record, one that changes only how contributors work on the repository, gets no entry: tests and test tooling, CI workflows, the repository's own Git hooks and local checks, developer setup, CODEOWNERS, Dependabot settings, and agent tooling for working on the repository. A record that also changes anything release-notable gets an entry for that part.
 - Discussion, inspection, and unimplemented ideas get no entry.
 - An unchanged, already released, unrelated, or formatting-only entry does not cover new implementation.
-- Declare the complete implemented work set through the repository's explicit review input, and run its coverage gate against the actual review base and candidate. Deterministic parsing cannot attest canonical identity or completeness; the main agent verifies both through the tracker.
+- Declare the complete implemented work set through the repository's explicit review input, marking each repository-only record as needing no entry and saying why, and run its coverage gate against the actual review base and candidate. Deterministic parsing cannot attest canonical identity, completeness, or that a record is repository-only; the main agent verifies all three through the tracker and the diff.
 - A release-only change is the one exception: it must prove it only moves already-landed entries and adds no new implementation. A release title, tag, or skip label alone is not proof.
 
 ## File Shape
