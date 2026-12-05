@@ -108,6 +108,15 @@ func validateImplementedIssues(declaration implementedIssues, repository string)
 	if len(declaration.Issues) == 0 && len(declaration.NoEntry) == 0 {
 		return fmt.Errorf("implemented Issues declaration is empty; declare every implemented Issue URL, under no_entry when it needs no changelog entry")
 	}
+	needsEntry := map[string]bool{}
+	for _, issue := range declaration.Issues {
+		needsEntry[issue] = true
+	}
+	for _, issue := range declaration.NoEntry {
+		if needsEntry[issue] {
+			return fmt.Errorf("%s is declared in both issues and no_entry; an Issue either needs a changelog entry or does not", issue)
+		}
+	}
 	seen := map[string]bool{}
 	for _, issue := range append(append([]string{}, declaration.Issues...), declaration.NoEntry...) {
 		match := changelogIssueRE.FindStringSubmatch(issue)

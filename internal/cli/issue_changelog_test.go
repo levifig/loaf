@@ -113,6 +113,9 @@ func TestIssueChangelogCoverage(t *testing.T) {
 	}
 	// A repository-only Issue declared under no_entry needs no entry; a
 	// release-notable Issue beside it still does.
+	if _, err := parseImplementedIssues(`<!-- loaf:implemented-issues {"issues":["`+coverageIssue+`"],"no_entry":["`+coverageIssue+`"]} -->`, coverageRepository); err == nil || !strings.Contains(err.Error(), "both issues and no_entry") {
+		t.Fatalf("Issue in both arrays: %v", err)
+	}
 	if err := validateIssueChangelogCoverage(base, base, implementedIssues{NoEntry: []string{second}}); err != nil {
 		t.Fatalf("no-entry Issue blocked: %v", err)
 	}
