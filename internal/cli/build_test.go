@@ -488,7 +488,10 @@ func TestSharedBuildShipsMergeAuthority(t *testing.T) {
 			"Land only through ship, in the project's landing mode as the git-workflow skill defines `git.landing`.",
 			"Under `trunk`, ship pushes the reviewed commits to the default branch",
 			"Under `trunk`, the same rule governs the push to the default branch.",
-			"Push with a plain `git push <remote> HEAD:<default>`, never forced.",
+			// A trunk push names the reviewed commit and carries no tags, so
+			// nothing made after the review lands with it.
+			"Push the commit you verified by its SHA, never `HEAD` and never forced: `git push --no-follow-tags <remote> <sha>:refs/heads/<default>`.",
+			"confirm with `git range-diff` that the rebase left each commit's diff unchanged, and review any commit it changed",
 			"Merge authority depends on how ship started.",
 			"an Approve verdict authorizes the merge; do not ask again",
 			"started on your own initiative, ask with your harness's structured question tool",
@@ -510,7 +513,8 @@ func TestSharedBuildShipsMergeAuthority(t *testing.T) {
 		// cannot drift from it.
 		for _, rule := range []string{
 			"Size it to what a mistake would cost, not to the line count.",
-			"Get one independent read-only review, from a reviewer that did not write the change, when a mistake would be expensive to find or undo",
+			"Get one independent read-only review, from a reviewer that did not write the change, when the change alters behavior or touches security or access boundaries",
+			"This rule wins whenever it applies.",
 			"A finding blocks only when it shows one of these, with a reproduction or the exact code path as evidence:",
 			"A non-blocking finding does not change the verdict and never starts another review.",
 			"cut or defer the part of the change that drew the finding instead of growing the candidate",

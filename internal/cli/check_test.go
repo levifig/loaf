@@ -1642,12 +1642,16 @@ func TestRunnerCheckValidatePushFollowsLandingMode(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		config  string
+		command string
 		blocked []string
 	}{
 		{name: "trunk", config: `{"git":{"landing":"trunk"}}`},
+		// The push ship's trunk recipe runs: the reviewed commit by SHA, no tags.
+		{name: "trunk recipe", config: `{"git":{"landing":"trunk"}}`, command: "git push --no-follow-tags origin 0123456789abcdef0123456789abcdef01234567:refs/heads/main"},
 		{name: "branch", config: `{"git":{"landing":"branch"}}`, blocked: []string{"Direct push to main", "Version not bumped since v1.0.0"}},
 		{name: "unset", blocked: []string{"Direct push to main", "Version not bumped since v1.0.0"}},
 		{name: "invalid", config: `{"git":{"landing":"main"}}`, blocked: []string{"Direct push to main"}},
+		{name: "case variant of the key", config: `{"git":{"landing":"branch"},"Git":{"landing":"trunk"}}`, blocked: []string{"Direct push to main"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := initCLIGitRepo(t)
@@ -1666,11 +1670,15 @@ func TestRunnerCheckValidatePushFollowsLandingMode(t *testing.T) {
 			gitCLI(t, repo, "add", "cli/source.ts")
 			gitCLI(t, repo, "-c", "user.name=Loaf Test", "-c", "user.email=loaf@example.test", "-c", "commit.gpgsign=false", "commit", "-m", "feat: update source")
 			var stderr bytes.Buffer
+			command := tc.command
+			if command == "" {
+				command = "git push origin main"
+			}
 
 			err := Runner{
 				Stderr:     &stderr,
 				WorkingDir: repo,
-				Stdin:      bytes.NewBufferString(checkBashContext("git push origin main")),
+				Stdin:      bytes.NewBufferString(checkBashContext(command)),
 			}.Run([]string{"check", "--hook", "validate-push"})
 			if len(tc.blocked) == 0 {
 				if err != nil {

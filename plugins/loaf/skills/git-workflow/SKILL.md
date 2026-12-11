@@ -72,7 +72,7 @@ Git conventions for branching, commits, PRs, landing mode, and merge strategy.
 |---|----------|---------|
 | Where commits go | One branch per shippable root | The default branch. When it is checked out in another worktree, commit on a scratch local branch that is never pushed under its own name |
 | Candidate ship reviews | The pull request's diff | The commits not yet on the remote default branch: `git log <remote>/<default>..HEAD` |
-| How ship lands it | `gh pr merge` with the merge strategy below | Rebase onto the fetched default branch when it moved, then `git push <remote> HEAD:<default>`, never forced |
+| How ship lands it | `gh pr merge` with the merge strategy below | Rebase onto the fetched default branch when it moved, then push the reviewed commit by SHA, never forced: `git push --no-follow-tags <remote> <sha>:refs/heads/<default>` |
 | What lands | Per the merge strategy | Every commit as written, so each is a complete checkpoint whose message names the work reference when the project uses one |
 | Hosted checks | Run on the pull request before the merge | Run after the push; when one fails, fix or revert it before other work lands |
 | Correcting landed work | A new commit or `git revert`, never a rewrite | The same |

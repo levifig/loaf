@@ -86,6 +86,10 @@ func TestConfiguredLandingReadsOnlyValidValues(t *testing.T) {
 		{name: "invalid", body: `{"git":{"landing":"main"}}`, want: ""},
 		{name: "non-string", body: `{"git":{"landing":1}}`, want: ""},
 		{name: "git not an object", body: `{"git":"trunk"}`, want: ""},
+		// config check validates only the exact "git" key, so a key that
+		// differs in case must not select a mode.
+		{name: "key differs in case", body: `{"Git":{"landing":"trunk"}}`, want: ""},
+		{name: "exact key beside a case variant", body: `{"git":{"landing":"branch"},"Git":{"landing":"trunk"}}`, want: "branch"},
 		{name: "unparseable", body: `{"git":`, want: ""},
 	}
 	for _, tc := range cases {
