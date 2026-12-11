@@ -14,6 +14,7 @@ Evaluate the candidate against the live [work contract](templates/work-contract.
 ## Contents
 
 - Critical Rules
+- Review
 - Post-Merge Reconciliation
 - Verification
 - Quick Reference
@@ -24,7 +25,7 @@ Evaluate the candidate against the live [work contract](templates/work-contract.
 - Re-read the canonical record, relationships, workflow state, and relevant collaboration through [`project-management/v1`](../project-management/SKILL.md).
 - Inspect the actual candidate diff and repository instructions. Do not accept an implementer's summary as evidence.
 - Verify the explicitly declared implemented work set against the canonical tracker records and actual diff, and check its changelog coverage as the release skill's Changelog rules define it: the project's own documented rule for which changes get an entry, or the release skill's default when the project documents none, and the release-only exception. Require an `[Unreleased]` entry only for release-notable records, and review each entry present for semantic accuracy. Accept an explicit no-entry declaration for a record the diff shows is repository-only, and say in the verdict why no entry was needed. Run the repository's shared coverage validator against the actual review base and candidate; passing structural checks do not establish accurate classification or complete scope. A release-notable record without an entry blocks Approve and Done. Report whether the hosted check is actually required by native rules; local hooks and model guidance alone are not a universal mechanical barrier.
-- Review correctness, maintainability, security boundaries, scope, and every completion criterion with fresh eyes; use independent read-only reviewers when available and proportionate.
+- Review the candidate as [Review](#review) defines: how much review it gets, what may block it, and when review stops.
 - Map each criterion and relevant scope boundary to the contract's specified proof. Reuse existing valid evidence; do not create a duplicate log. A named human verdict is usable only where the contract explicitly defines judgmental acceptance, and it must match the designated authority, method and considerations, and the reviewed candidate. Human signoff cannot replace specified objective checks or safety proof. Required unavailable proof or judgment remains unproven. Scope creep is not a bonus that can be silently shipped.
 - Record a durable disposition discoverable from the issue, directly or through a stable existing linked review or PR: candidate identity, criterion-to-evidence outcomes, necessary judgment and acceptance authority, relevant scope changes, and limitations. Write it as [Record Writing](../project-management/references/record-writing.md) describes: lead with one to three plain lines giving the verdict, what it rests on, and anything a person must do; add plain bullets only for scope changes or limitations people should know; put candidate identity, criterion-to-evidence detail, and commands in collapsed agent notes. Solo and team use the same contract; reuse native comments or review surfaces rather than a second ledger.
 - Review the rideable increment inside this same quality gate: can the named rider use the result today, does the journey exercise the machinery added, what real dogfood and integrity evidence support the claims, and could less preserve the same safe outcome?
@@ -33,15 +34,47 @@ Evaluate the candidate against the live [work contract](templates/work-contract.
 - Build review or change-request text from the live native contract and observed diff, not from a synchronized local projection.
 - Preserve external-action authority. Acceptance is separate from landing authority. A quality verdict never authorizes commit, push, publication, or destructive action; commits and feature-branch pushes keep their own rules outside ship.
 - Before marking an issue Done or merging a PR that closes it, re-read the issue and confirm every Verification box is ticked, as [Record Writing](../project-management/references/record-writing.md#verification-boxes) describes. An open box blocks closing and merging unless its reason is written on the box; stop and name each open box without one. An agent's tick counts only with a recorded result for the reviewed candidate, and a person's tick on a check only a person can do counts as their result; treat any other tick without one, or an agent's tick on an earlier tree, as open and rerun its check or return it to implement. Clear a tick whose check fails on the reviewed candidate, and an agent's tick on a person-only box, which stays for that person. Tick a box yourself only after running its check and recording the result in the review; changing a box's tick, or writing a reason a person with authority over the work approved, are the only definition writes ship makes. A check only a person can do, such as a customer sign-off, stays for that person. Never write a reason yourself to clear the gate; write one only when a person with authority over the work approved its exact text, and name who approved it in the review. A reason counts only from that authority, and only for a check that cannot run before the merge or that only a person can do; an objective check that can run now must run, and a safety check, even one only a person can do, must pass before the merge unless it can only run after it. Treat a box whose reason doesn't meet these conditions as open. Such a reason defers that check's proof by decision: report the criterion as deferred, not proven, list the box as an open limitation in the disposition, and do not withhold Approve for it alone. A merge can close linked issues automatically, as Linear's GitHub integration does, so confirm the boxes before the merge, not after.
-- Merge only through ship. A bare `gh pr merge`, or a direct merge or push into the default branch, is never an authorized landing path.
-- Merge authority depends on how ship started. When the user invoked ship explicitly, by name or slash command, or directly asked to merge this specific PR, an Approve verdict authorizes the merge; do not ask again. When ship was inferred from context or started on your own initiative, ask with your harness's structured question tool, if it has one, before merging. Request changes or Blocked never merges.
+- Land only through ship, in the project's landing mode as the git-workflow skill defines `git.landing`. Under `branch`, ship merges the pull request; a bare `gh pr merge`, or a direct merge or push into the default branch, is never an authorized landing path. Under `trunk`, ship pushes the reviewed commits to the default branch, and no pull request or feature branch exists.
+- Merge authority depends on how ship started. When the user invoked ship explicitly, by name or slash command, or directly asked to merge this specific PR, an Approve verdict authorizes the merge; do not ask again. When ship was inferred from context or started on your own initiative, ask with your harness's structured question tool, if it has one, before merging. Request changes or Blocked never merges. Under `trunk`, the same rule governs the push to the default branch.
 - Immediately before merging, re-read the PR and the Verification boxes on each issue it closes. Its head must be the reviewed candidate or have the same tree (`git rev-parse <sha>^{tree}`), as after an autosquash that only reshaped commits; a changed tree needs re-review first. Every required check must have passed; a failing required check blocks the merge. Under the merge or rebase strategy, `fixup!`, `squash!`, or `amend!` commits still on the branch block the merge until autosquashed; under squash they disappear in the landing. Merge with the project's merge strategy as the git-workflow skill resolves it against repository settings and branch rules; when that strategy, or every method, is ruled out, do not run the merge and report the conflicting setting and rule. Pin the head you verified (`gh pr merge --match-head-commit <sha>` on GitHub), and author the landing message that strategy calls for from the reviewed outcome.
+- Under `trunk`, immediately before pushing, re-read the Verification boxes on each issue a commit closes; a pushed commit can close its issue just as a merge can. Fetch the default branch. If it moved, rebase the reviewed commits onto it and rerun the checks the incoming commits could affect; a rebase without conflicts needs no new review. Push with a plain `git push <remote> HEAD:<default>`, never forced. A rejected push means the remote moved again: fetch and repeat. Then read back that the remote default branch names the pushed commit.
 - Transition native workflow state only after the corresponding repository event is proven and authorized.
 - Re-read the changed native record and any evidence comment; never mark work complete from a mutation request alone.
 - After an authorized merge, finish the Post-Merge Reconciliation below before reporting local checkout cleanup as complete. Remote landing remains true even if local cleanup is blocked; report both states separately instead of silently skipping the local work.
 - Release remains a separate retroactive ceremony over already-landed work.
 
+## Review
+
+Review exists to stop a change that would break something from landing. It is not a search for everything that could be better.
+
+**How much review.** Size it to what a mistake would cost, not to the line count.
+
+- Your own read of the complete diff against the contract, plus the checks, is the review for a change a revert undoes and whose behavior the checks exercise. Documentation, comments, tests, mechanical renames, and exact reverts always fall here.
+- Get one independent read-only review, from a reviewer that did not write the change, when a mistake would be expensive to find or undo: the change touches security or access boundaries, stored data or its schema, concurrency, a public interface, or a system that is live as soon as the change lands, or it changes behavior the checks do not exercise.
+- A person's request for a review, or a stricter rule in the project's instructions, overrides both.
+
+Say in the verdict which applied and why.
+
+**What blocks.** A finding blocks only when it shows one of these, with a reproduction or the exact code path as evidence:
+
+- the change fails a completion criterion or its stated purpose;
+- the change breaks behavior that worked before it;
+- the change introduces a security hole or a way to lose or corrupt data;
+- the change breaks a written rule in the project's instructions, quoted with its source.
+
+Everything else is non-blocking: a failure that needs an input or state nobody has shown the system can reach, hardening, more tests, wording, style, naming, a problem that predates the change or sits in lines it does not touch, and a design the reviewer would have preferred. A non-blocking finding does not change the verdict and never starts another review. Fix the ones that cost a line or two, capture the actionable rest as deferred work, and drop the others.
+
+**Brief the reviewer.** Give an independent reviewer the base and head, the purpose and completion criteria, what is deliberately out of scope, and the blocking rule above. Ask for each finding marked Blocking or Non-blocking, with its evidence and the smallest fix.
+
+**Handle findings.** Verify a blocking finding before acting on it; a reviewer can be wrong, and an unverified fix adds risk. Fix a verified one with the smallest change that removes the defect. When the fix would add behavior, procedure, or documentation the contract did not ask for, cut or defer the part of the change that drew the finding instead of growing the candidate. Ask the person when cutting would drop a completion criterion.
+
+**When review stops.** A candidate gets one full review. After fixes, the same reviewer where possible checks only the fix: does it remove each blocking finding, and does the fix itself break something? Lines unchanged since the full review are not reopened. If that check still blocks, make no further fix and start no further review: give the person the open findings, what each fix tried, and the options: accept a named limitation, cut scope, or rework. Another reviewer, a stronger model, or a fresh full review is the person's decision, never an automatic next step. A rebase or commit reshaping that leaves the diff unchanged needs no review; confirm it with `git range-diff` or matching trees.
+
+**Rollback.** Git history is the rollback for code and configuration. Do not require, write, or review a rollback procedure for a change a revert undoes. Require one only when the contract asks for it or a revert cannot restore the previous state, as with a data migration or a destructive operation.
+
 ## Post-Merge Reconciliation
+
+Under `trunk` there is no pull request or feature branch: once the remote default branch reads back as the pushed commit, do step 3 and skip the rest.
 
 Only after authoritative PR readback confirms `MERGED`, the merge commit, the exact head, the base branch, and the base repository identity:
 
@@ -69,11 +102,11 @@ Report **Landed remotely; local reconciliation pending** when the PR and tracker
 - Dogfood and safety/integrity evidence match the contract, and learning plus remaining deferrals are reported honestly.
 - Required focused, affected, full-suite, format, lint, static-analysis, and build gates were run in proportion to risk.
 - Each release-notable record has an accurate `[Unreleased]` entry, and the verdict says why each record declared as needing no entry is repository-only.
-- All findings have an evidence-backed disposition and fixes were re-reviewed.
+- The verdict names the amount of review Review called for and why. Every blocking finding was verified, then fixed and checked, or taken to the person; no review ran beyond one full review and one check of the fix without the person's decision.
 - Load the project-management skill and apply its Capture Deferred Work rule to deferred actionable findings; a follow-up issue never excuses an unmet completion criterion for this candidate.
 - Affected architectural claims and implementation gaps were checked against the diff and evidence using the architecture skill's maintenance rules; a documentation update alone is not proof of delivery.
 - Before any close or merge, every Verification box on each issue the merge closes or ship marks Done was ticked with a recorded result for the reviewed candidate, or carried a person's reason; ship ticked only boxes whose checks it ran and recorded, and left person-only checks for their person.
-- Any merge followed the authority rule for how ship started, used the merge strategy the git-workflow skill resolved, pinned a head whose tree matches the reviewed candidate, left no autosquash commits under merge or rebase, and had every required check passing.
+- Any landing used the project's landing mode. Any merge followed the authority rule for how ship started, used the merge strategy the git-workflow skill resolved, pinned a head whose tree matches the reviewed candidate, left no autosquash commits under merge or rebase, and had every required check passing. Any `trunk` push followed the same authority rule, was not forced, and read back as the remote default branch.
 - Any native transition matches the observed landed state and was confirmed by readback.
 - After an authorized merge, the PR merge identity, local base/remote base equality and clean checkout, native state, and branch/worktree dispositions were read back; any incomplete local reconciliation is named rather than presented as finished.
 

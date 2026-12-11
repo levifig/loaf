@@ -1144,14 +1144,20 @@ func runNativeValidatePush(hookContext checkHookContext, cwd string) checkResult
 		return result
 	}
 
-	checkDirectMainSourcePush(cwd, &result)
+	// A trunk project lands ordinary work by pushing its default branch, so
+	// that push is neither a bypassed PR nor, on its own, a release.
+	trunk := configuredLanding(cwd) == landingTrunk
+	if !trunk {
+		checkDirectMainSourcePush(cwd, &result)
+	}
 
 	packageVersion, hasPackageJSON, hasBuildScript := headPackageInfo(cwd)
 
 	// Version-bump and CHANGELOG checks are release readiness: they only apply to
-	// release-flow pushes (default branch or tags). Feature-branch pushes happen
-	// between releases, where the version legitimately still matches the last tag.
-	if pushIsReleaseFlow(command, cwd) {
+	// release-flow pushes (tags, and the default branch under the branch flow).
+	// Feature-branch and trunk pushes happen between releases, where the version
+	// legitimately still matches the last tag.
+	if pushIsReleaseFlow(command, cwd, trunk) {
 		lastTag := lastGitTag(cwd)
 		isReleaseCommit := false
 		if lastTag != "" {
@@ -1236,10 +1242,13 @@ func gitPushDeletesOnly(command string) bool {
 var pushTagRefspecRE = regexp.MustCompile(`(?:^|\s)\+?(?:refs/tags/\S+|\S+:refs/tags/\S+|v\d+\.\d+\.\d+[^\s:]*)(?:\s|$)`)
 
 // pushIsReleaseFlow reports whether a push participates in the release flow:
-// pushing tags or pushing the default branch.
-func pushIsReleaseFlow(command string, cwd string) bool {
+// pushing tags or, under the branch flow, pushing the default branch.
+func pushIsReleaseFlow(command string, cwd string, trunk bool) bool {
 	if strings.Contains(command, "--tags") || strings.Contains(command, "--follow-tags") || pushTagRefspecRE.MatchString(command) {
 		return true
+	}
+	if trunk {
+		return false
 	}
 	currentBranch, err := commandOutput(cwd, "git", "branch", "--show-current")
 	if err != nil {

@@ -33,7 +33,7 @@ Load this skill for a concrete implementation request only after [Flow Semantics
 - Start each testable behavior with a focused failing test when practical, implement the minimum passing change, and keep refactoring behavior-neutral.
 - Preserve the rideable journey across commits and delegation. Include only machinery exercised by its end-to-end path; reduce breadth before integrity.
 - Add or update the changelog entry for each implemented canonical work record that is release-notable, declare the complete implemented work set with repository-only records marked as needing no entry, and run the coverage gate against the actual review base and candidate, all as the release skill's Changelog rules require. The main agent verifies canonical identity and completeness through the tracker.
-- Keep commits cohesive and atomic only when the user or governing workflow authorizes commits. Never infer permission to push, merge, or publish; merges happen only through ship.
+- Keep commits cohesive and atomic only when the user or governing workflow authorizes commits. Never infer permission to push, merge, or publish; landing happens only through ship, as a pull-request merge or, in a `trunk` project, a push to the default branch.
 - Use orchestration only when delegation is available, authorized, and materially useful; a single agent remains a valid execution path.
 - Post a [tracker update](templates/tracker-update.md) only when progress, a blocker, or verification evidence benefits collaborators, written as [Record Writing](../project-management/references/record-writing.md) describes: one to three plain lines first, agent detail collapsed. Comments never modify the work contract.
 - Before handing to ship, tick each Verification box whose check you ran and passed, after recording the result, naming the commit it ran on, where reviewers can find it from the issue: the PR description or a tracker comment. Ticking a box, or writing a reason a person with authority over the work approved, are the only definition writes implement makes. Leave boxes you did not run, and checks only a person can do, open for their owner, and never write a reason on a box yourself unless the person with authority over the work approved its exact text; name who approved it where you record results. Follow [Record Writing](../project-management/references/record-writing.md#verification-boxes).
@@ -65,7 +65,7 @@ Load this skill for a concrete implementation request only after [Flow Semantics
 | Inaccessible required proof or absent authority | Blocked; do not waive the criterion |
 | External blocker | Preserve code state and report observed blocker evidence |
 | Independent bounded tasks | Coordinate through orchestration when authorized |
-| Review finding | Add a regression test, fix, and re-run affected gates |
+| Blocking review finding | Verify it, make the smallest fix, add a regression test when it was a behavior defect, and re-run affected gates; ship's Review rules decide what blocks and when review stops |
 | Criteria satisfied | Tick the Verification boxes you ran and passed, then hand live reference, diff, and evidence to ship |
 
 ## Harness Integration

@@ -6,7 +6,7 @@ Loaf treats a complete, useful operator journey as the unit of progress. A skate
 
 - Build vertical journeys, not completed horizontal layers. Loaf advances when a larger real journey becomes possible, not merely when another layer exists.
 - Prefer the narrowest end-to-end slice that creates observable operator value. Reduce breadth, never integrity.
-- Preserve security, determinism, rollback or recovery, honest failure, and data safety even in the smallest increment.
+- Preserve security, determinism, honest failure, and data safety even in the smallest increment. Git history is the rollback for code and configuration; plan a recovery path only for what a revert cannot restore, such as migrated or deleted data.
 - Dogfood before generalizing. Complexity, abstraction, protocol depth, and breadth are earned by observed use rather than anticipated futures.
 - Foundation work is legitimate when the current rideable increment needs it. It may span atomic commits, but it must name the immediate slice that consumes it and must not become a sequence of strategy milestones without integration.
 - Atomic commits are necessary; atomic value increments are the higher-order goal.
@@ -26,7 +26,7 @@ An existing journey restored by maintenance is valid. One exercise, check, or do
 | **Entry point** | Where the rider begins: command, UI, hook, API, or documented procedure |
 | **Observable Outcome** | What becomes true and how the rider can recognize it |
 | **Real Dogfood** | Who will use the increment on real work, where, and with what evidence captured |
-| **Safety/integrity proof** | The checks for security, determinism, recovery or rollback, honest failure, and no data loss that apply to this slice |
+| **Safety/integrity proof** | The checks for security, determinism, honest failure, and no data loss that apply to this slice, plus recovery where a revert cannot restore the previous state |
 | **Learning sought** | The uncertainty this real use should resolve before more complexity is added |
 | **Explicit Deferrals** | Breadth intentionally omitted, without weakening the delivered journey's integrity |
 

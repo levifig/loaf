@@ -14,27 +14,44 @@ import (
 // git-workflow skill defines the fallback; Loaf does not write a default.
 var mergeStrategies = []string{"squash", "merge", "rebase"}
 
+// landingModes are the ways a project lands work, selected with git.landing in
+// .agents/loaf.json: "branch" lands a branch through a pull request, and
+// "trunk" commits on the default branch and pushes it. An unset field behaves
+// as "branch"; Loaf does not write a default.
+var landingModes = []string{"branch", "trunk"}
+
+const landingTrunk = "trunk"
+
 // configuredMergeStrategy returns the project's valid git.merge_strategy, or ""
 // when it is unset, invalid, or unreadable. Callers phrase guidance neutrally
 // for "" rather than assuming squash; `loaf config check` reports invalid values.
 func configuredMergeStrategy(root string) string {
+	return configuredGitSetting(root, "merge_strategy", mergeStrategies)
+}
+
+// configuredLanding returns the project's valid git.landing, or "" when it is
+// unset, invalid, or unreadable. Callers treat "" as the branch flow, so an
+// unreadable config never loosens a check.
+func configuredLanding(root string) string {
+	return configuredGitSetting(root, "landing", landingModes)
+}
+
+func configuredGitSetting(root string, key string, allowed []string) string {
 	body, err := readRegularFile(filepath.Join(root, ".agents", "loaf.json"), projectFileReadLimit)
 	if err != nil {
 		return ""
 	}
 	var config struct {
-		Git struct {
-			MergeStrategy any `json:"merge_strategy"`
-		} `json:"git"`
+		Git map[string]any `json:"git"`
 	}
 	if err := json.Unmarshal(body, &config); err != nil {
 		return ""
 	}
-	strategy, ok := config.Git.MergeStrategy.(string)
-	if !ok || !slices.Contains(mergeStrategies, strategy) {
+	value, ok := config.Git[key].(string)
+	if !ok || !slices.Contains(allowed, value) {
 		return ""
 	}
-	return strategy
+	return value
 }
 
 // validateGitConfig checks the optional git section of .agents/loaf.json.
@@ -48,11 +65,19 @@ func validateGitConfig(config map[string]any, errors *[]string) {
 		*errors = append(*errors, "git must be an object")
 		return
 	}
-	value, exists := section["merge_strategy"]
-	if !exists {
-		return
-	}
-	if strategy, ok := value.(string); !ok || !slices.Contains(mergeStrategies, strategy) {
-		*errors = append(*errors, fmt.Sprintf("git.merge_strategy must be one of %s", strings.Join(mergeStrategies, ", ")))
+	for _, setting := range []struct {
+		key     string
+		allowed []string
+	}{
+		{"merge_strategy", mergeStrategies},
+		{"landing", landingModes},
+	} {
+		value, exists := section[setting.key]
+		if !exists {
+			continue
+		}
+		if text, ok := value.(string); !ok || !slices.Contains(setting.allowed, text) {
+			*errors = append(*errors, fmt.Sprintf("git.%s must be one of %s", setting.key, strings.Join(setting.allowed, ", ")))
+		}
 	}
 }

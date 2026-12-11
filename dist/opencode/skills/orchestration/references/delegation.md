@@ -27,4 +27,4 @@ Only one agent writes an overlapping change at a time. Parallel writers need dis
 
 ## Acceptance Rule
 
-The orchestrator inspects the actual diff, verifies signature and history requirements, reruns relevant tests, and compares the result with the live contract. A review round converges when independent lenses find no new defect class and all earlier findings have an evidence-backed disposition. Reviewers inform the decision; they do not decide by majority.
+The orchestrator inspects the actual diff, verifies signature and history requirements, reruns relevant tests, and compares the result with the live contract. The ship skill's Review rules decide how much review a change gets, what blocks it, and when review stops. Reviewers inform the decision; they do not decide by majority.
