@@ -90,6 +90,9 @@ func TestConfiguredLandingReadsOnlyValidValues(t *testing.T) {
 		// differs in case must not select a mode.
 		{name: "key differs in case", body: `{"Git":{"landing":"trunk"}}`, want: ""},
 		{name: "exact key beside a case variant", body: `{"git":{"landing":"branch"},"Git":{"landing":"trunk"}}`, want: "branch"},
+		// config check accepts numbers too large for a float64 in sections it
+		// does not own, so they must not hide a valid mode.
+		{name: "beside an opaque large number", body: `{"git":{"landing":"trunk"},"opaque_root":{"large":1e400}}`, want: "trunk"},
 		{name: "unparseable", body: `{"git":`, want: ""},
 	}
 	for _, tc := range cases {

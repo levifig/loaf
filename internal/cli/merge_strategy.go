@@ -41,16 +41,16 @@ func configuredGitSetting(root string, key string, allowed []string) string {
 	if err != nil {
 		return ""
 	}
-	// Decode into a map and look the section up by its exact key, as
-	// validateGitConfig does. A struct field would also match "Git", a key
-	// `loaf config check` never validates.
-	var config map[string]any
-	if err := json.Unmarshal(body, &config); err != nil {
-		return ""
-	}
-	section, _ := config["git"].(map[string]any)
-	value, ok := section[key].(string)
-	if !ok || !slices.Contains(allowed, value) {
+	// Look the section and the setting up by their exact keys, as
+	// validateGitConfig does: a struct field would also match "Git", a key
+	// `loaf config check` never validates. Decode only the value read, so a
+	// number elsewhere that config check accepts cannot hide the setting.
+	var config, section map[string]json.RawMessage
+	var value string
+	if json.Unmarshal(body, &config) != nil ||
+		json.Unmarshal(config["git"], &section) != nil ||
+		json.Unmarshal(section[key], &value) != nil ||
+		!slices.Contains(allowed, value) {
 		return ""
 	}
 	return value
