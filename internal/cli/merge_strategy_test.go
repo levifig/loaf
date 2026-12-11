@@ -44,6 +44,74 @@ func TestConfigCheckValidatesGitMergeStrategy(t *testing.T) {
 	}
 }
 
+func TestConfigCheckValidatesGitLanding(t *testing.T) {
+	const wantError = "git.landing must be one of branch, trunk"
+	cases := []struct {
+		name string
+		git  any
+		want []string
+	}{
+		{name: "branch", git: map[string]any{"landing": "branch"}},
+		{name: "trunk", git: map[string]any{"landing": "trunk"}},
+		{name: "trunk with a merge strategy", git: map[string]any{"landing": "trunk", "merge_strategy": "squash"}},
+		{name: "case differs", git: map[string]any{"landing": "Trunk"}, want: []string{wantError}},
+		{name: "unsupported mode", git: map[string]any{"landing": "main"}, want: []string{wantError}},
+		{name: "non-string", git: map[string]any{"landing": true}, want: []string{wantError}},
+		{name: "both settings invalid", git: map[string]any{"landing": "", "merge_strategy": ""}, want: []string{"git.merge_strategy must be one of squash, merge, rebase", wantError}},
+	}
+	now := time.Date(2026, time.December, 11, 0, 0, 0, 0, time.UTC)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			config := roundTripDefaultLoafConfig(t, now)
+			config["git"] = tc.git
+			_, _, errs := ensureLoafConfigDefaults(config, now)
+			if strings.Join(errs, "|") != strings.Join(tc.want, "|") {
+				t.Fatalf("errors = %#v, want %#v", errs, tc.want)
+			}
+		})
+	}
+}
+
+// An unreadable or invalid landing reads as unset, which callers treat as the
+// branch flow, so a broken config never loosens the push check.
+func TestConfiguredLandingReadsOnlyValidValues(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		want string
+	}{
+		{name: "trunk", body: `{"git":{"landing":"trunk"}}`, want: "trunk"},
+		{name: "branch", body: `{"git":{"landing":"branch"}}`, want: "branch"},
+		{name: "unset beside a strategy", body: `{"git":{"merge_strategy":"squash"}}`, want: ""},
+		{name: "invalid", body: `{"git":{"landing":"main"}}`, want: ""},
+		{name: "non-string", body: `{"git":{"landing":1}}`, want: ""},
+		{name: "git not an object", body: `{"git":"trunk"}`, want: ""},
+		// config check validates only the exact "git" key, so a key that
+		// differs in case must not select a mode.
+		{name: "key differs in case", body: `{"Git":{"landing":"trunk"}}`, want: ""},
+		{name: "exact key beside a case variant", body: `{"git":{"landing":"branch"},"Git":{"landing":"trunk"}}`, want: "branch"},
+		// config check accepts numbers too large for a float64 in sections it
+		// does not own, so they must not hide a valid mode.
+		{name: "beside an opaque large number", body: `{"git":{"landing":"trunk"},"opaque_root":{"large":1e400}}`, want: "trunk"},
+		{name: "unparseable", body: `{"git":`, want: ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(root, ".agents"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			writeFile(t, filepath.Join(root, ".agents", "loaf.json"), tc.body)
+			if got := configuredLanding(root); got != tc.want {
+				t.Fatalf("configuredLanding = %q, want %q", got, tc.want)
+			}
+		})
+	}
+	if got := configuredLanding(t.TempDir()); got != "" {
+		t.Fatalf("configuredLanding without loaf.json = %q, want empty", got)
+	}
+}
+
 // An unset strategy is valid and stays unset: the git-workflow skill owns the
 // fallback, so --fix must not pin a project to squash.
 func TestConfigCheckFixNeverInventsMergeStrategy(t *testing.T) {

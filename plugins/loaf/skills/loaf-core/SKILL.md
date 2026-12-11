@@ -118,8 +118,7 @@ A selected contract may change documented direction; update that documentation i
 | Code Style | [references/code-style.md](references/code-style.md) | Writing Python/TypeScript code, naming variables |
 | TDD | [references/tdd.md](references/tdd.md) | Writing tests first, red/green/refactor cycle |
 | Verification | [references/verification.md](references/verification.md) | Verifying work before claiming done |
-| Code Review | [references/code-review.md](references/code-review.md) | Requesting or receiving code reviews |
-| Review | [references/review.md](references/review.md) | Conducting structured code reviews |
+| Review | [references/review.md](references/review.md) | Reviewing a change as the reviewer: scope, verified findings, and the report |
 | Permissions | [references/permissions.md](references/permissions.md) | Configuring tool allowlists, sandbox, agent permissions |
 | Observability | [references/observability.md](references/observability.md) | Instrumenting services, logging, metrics, tracing |
 | Production Readiness | [references/production-readiness.md](references/production-readiness.md) | Validating services are ready for production |

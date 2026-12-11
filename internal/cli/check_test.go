@@ -1635,6 +1635,97 @@ func TestRunnerCheckValidatePushBlocksUnbumpedVersionOnDefaultBranchPush(t *test
 	}
 }
 
+// A trunk project lands ordinary work by pushing its default branch: the push
+// is neither a bypassed PR nor a release. The same push stays blocked under
+// the branch flow, whether that is set or left unset.
+func TestRunnerCheckValidatePushFollowsLandingMode(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		config  string
+		command string
+		blocked []string
+	}{
+		{name: "trunk", config: `{"git":{"landing":"trunk"}}`},
+		// The push ship's trunk recipe runs: the reviewed commit by SHA, no tags.
+		{name: "trunk recipe", config: `{"git":{"landing":"trunk"}}`, command: "git push --no-follow-tags origin 0123456789abcdef0123456789abcdef01234567:refs/heads/main"},
+		{name: "branch", config: `{"git":{"landing":"branch"}}`, blocked: []string{"Direct push to main", "Version not bumped since v1.0.0"}},
+		{name: "unset", blocked: []string{"Direct push to main", "Version not bumped since v1.0.0"}},
+		{name: "invalid", config: `{"git":{"landing":"main"}}`, blocked: []string{"Direct push to main"}},
+		{name: "case variant of the key", config: `{"git":{"landing":"branch"},"Git":{"landing":"trunk"}}`, blocked: []string{"Direct push to main"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := initCLIGitRepo(t)
+			writeFile(t, filepath.Join(repo, "package.json"), `{"name":"fixture","version":"1.0.0"}`+"\n")
+			writeFile(t, filepath.Join(repo, "CHANGELOG.md"), workflowChangelog("- Initial package\n"))
+			if tc.config != "" {
+				mkdirAll(t, filepath.Join(repo, ".agents"))
+				writeFile(t, filepath.Join(repo, ".agents", "loaf.json"), tc.config+"\n")
+			}
+			gitCLI(t, repo, "add", ".")
+			gitCLI(t, repo, "-c", "user.name=Loaf Test", "-c", "user.email=loaf@example.test", "-c", "commit.gpgsign=false", "commit", "-m", "chore: add release files")
+			gitCLI(t, repo, "-c", "tag.gpgsign=false", "tag", "v1.0.0")
+			addOriginTrackingMain(t, repo)
+			mkdirAll(t, filepath.Join(repo, "cli"))
+			writeFile(t, filepath.Join(repo, "cli", "source.ts"), "source\n")
+			gitCLI(t, repo, "add", "cli/source.ts")
+			gitCLI(t, repo, "-c", "user.name=Loaf Test", "-c", "user.email=loaf@example.test", "-c", "commit.gpgsign=false", "commit", "-m", "feat: update source")
+			var stderr bytes.Buffer
+			command := tc.command
+			if command == "" {
+				command = "git push origin main"
+			}
+
+			err := Runner{
+				Stderr:     &stderr,
+				WorkingDir: repo,
+				Stdin:      bytes.NewBufferString(checkBashContext(command)),
+			}.Run([]string{"check", "--hook", "validate-push"})
+			if len(tc.blocked) == 0 {
+				if err != nil {
+					t.Fatalf("validate-push trunk push error = %v, stderr = %q; want a pass", err, stderr.String())
+				}
+				return
+			}
+			assertCheckExitCode(t, err, 2)
+			for _, want := range tc.blocked {
+				if !strings.Contains(stderr.String(), want) {
+					t.Errorf("stderr = %q, want %q", stderr.String(), want)
+				}
+			}
+		})
+	}
+}
+
+// Under trunk a tag push is still a release, so release readiness still runs.
+func TestRunnerCheckValidatePushKeepsReleaseChecksForTrunkTagPush(t *testing.T) {
+	repo := initCLIGitRepo(t)
+	writeFile(t, filepath.Join(repo, "package.json"), `{"name":"fixture","version":"1.0.0"}`+"\n")
+	writeFile(t, filepath.Join(repo, "CHANGELOG.md"), workflowChangelog("- Initial package\n"))
+	mkdirAll(t, filepath.Join(repo, ".agents"))
+	writeFile(t, filepath.Join(repo, ".agents", "loaf.json"), `{"git":{"landing":"trunk"}}`+"\n")
+	gitCLI(t, repo, "add", ".")
+	gitCLI(t, repo, "-c", "user.name=Loaf Test", "-c", "user.email=loaf@example.test", "-c", "commit.gpgsign=false", "commit", "-m", "chore: add release files")
+	gitCLI(t, repo, "-c", "tag.gpgsign=false", "tag", "v1.0.0")
+	addOriginTrackingMain(t, repo)
+	writeFile(t, filepath.Join(repo, "feature.txt"), "feature\n")
+	gitCLI(t, repo, "add", "feature.txt")
+	gitCLI(t, repo, "-c", "user.name=Loaf Test", "-c", "user.email=loaf@example.test", "-c", "commit.gpgsign=false", "commit", "-m", "feat: add feature")
+	var stderr bytes.Buffer
+
+	err := Runner{
+		Stderr:     &stderr,
+		WorkingDir: repo,
+		Stdin:      bytes.NewBufferString(checkBashContext("git push origin main --follow-tags")),
+	}.Run([]string{"check", "--hook", "validate-push"})
+	assertCheckExitCode(t, err, 2)
+	if !strings.Contains(stderr.String(), "Version not bumped since v1.0.0") {
+		t.Fatalf("stderr = %q, want release readiness on a trunk tag push", stderr.String())
+	}
+	if strings.Contains(stderr.String(), "Direct push to main") {
+		t.Fatalf("stderr = %q, want no direct-push block under trunk", stderr.String())
+	}
+}
+
 func TestRunnerCheckValidatePushBlocksUnchangedChangelogSinceTag(t *testing.T) {
 	repo := initCLIGitRepo(t)
 	writeFile(t, filepath.Join(repo, "package.json"), `{"name":"fixture","version":"1.0.0"}`+"\n")

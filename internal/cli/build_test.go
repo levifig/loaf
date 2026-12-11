@@ -485,7 +485,13 @@ func TestSharedBuildShipsMergeAuthority(t *testing.T) {
 		skills := nativeBuildSkillTreeDir(root, target)
 		ship := readBuildFileString(t, filepath.Join(skills, "ship", "SKILL.md"))
 		for _, required := range []string{
-			"Merge only through ship.",
+			"Land only through ship, in the project's landing mode as the git-workflow skill defines `git.landing`.",
+			"Under `trunk`, ship pushes the reviewed commits to the default branch",
+			"Under `trunk`, the same rule governs the push to the default branch.",
+			// A trunk push names the reviewed commit and carries no tags, so
+			// nothing made after the review lands with it.
+			"Push the commit you verified by its SHA, never `HEAD` and never forced: `git push --no-follow-tags <remote> <sha>:refs/heads/<default>`.",
+			"confirm with `git range-diff` that the rebase left each commit's diff unchanged, and review any commit it changed",
 			"Merge authority depends on how ship started.",
 			"an Approve verdict authorizes the merge; do not ask again",
 			"started on your own initiative, ask with your harness's structured question tool",
@@ -503,12 +509,42 @@ func TestSharedBuildShipsMergeAuthority(t *testing.T) {
 				t.Errorf("%s Ship skill missing merge authority guidance %q", target, required)
 			}
 		}
+		// Review rules have one owner. Each is stated once, so a second copy
+		// cannot drift from it.
+		for _, rule := range []string{
+			"Size it to what a mistake would cost, not to the line count.",
+			"Get one independent read-only review, from a reviewer that did not write the change, when the change alters behavior or touches security or access boundaries",
+			"This rule wins whenever it applies.",
+			"A finding blocks only when it shows one of these, with a reproduction or the exact code path as evidence:",
+			"A non-blocking finding does not change the verdict and never starts another review.",
+			"cut or defer the part of the change that drew the finding instead of growing the candidate",
+			"A candidate gets one full review.",
+			"Lines unchanged since the full review are not reopened.",
+			"Another reviewer, a stronger model, or a fresh full review is the person's decision, never an automatic next step.",
+			"Do not require, write, or review a rollback procedure for a change a revert undoes.",
+		} {
+			if got := strings.Count(ship, rule); got != 1 {
+				t.Errorf("%s Ship skill states review rule %q %d times, want once", target, rule, got)
+			}
+		}
+		reviewer := readBuildFileString(t, filepath.Join(skills, "loaf-core", "references", "review.md"))
+		if !strings.Contains(reviewer, "The ship skill's Review section owns how much review a change gets, what blocks it, and when review stops") {
+			t.Errorf("%s review reference does not defer to ship's Review rules", target)
+		}
+		// The retired reference ran four passes and validators on every change
+		// and told reviewers never to run checks.
+		for _, retired := range []string{"Universal Code Review Instructions", "Parallel Independent Reviews", "Do not run tests/linters/builds"} {
+			if strings.Contains(reviewer, retired) {
+				t.Errorf("%s review reference still carries %q", target, retired)
+			}
+		}
+		assertInstallPathMissing(t, filepath.Join(skills, "loaf-core", "references", "code-review.md"))
 		// The old rule made every merge ask again, even after an explicit /ship.
 		if strings.Contains(ship, "does not itself authorize commit, push, merge") {
 			t.Errorf("%s Ship skill still says a verdict never authorizes a merge", target)
 		}
 		implement := readBuildFileString(t, filepath.Join(skills, "implement", "SKILL.md"))
-		if !strings.Contains(implement, "merges happen only through ship") {
+		if !strings.Contains(implement, "landing happens only through ship") {
 			t.Errorf("%s implement skill does not point merging at ship", target)
 		}
 	}
@@ -702,6 +738,11 @@ func TestGitWorkflowPolicyPackagesMergeStrategyAndFastForwardBoundaries(t *testi
 		// One selection rule: the project field, narrowed by repository settings
 		// and the base branch's rulesets and classic protection.
 		"`git.merge_strategy`",
+		// The landing mode decides whether any of the PR rules apply.
+		"`git.landing` in `.agents/loaf.json`, `branch` or `trunk`",
+		"unset means `branch`",
+		"Under `trunk`, commit on the default branch and land by pushing it",
+		"Applies only under the `branch` landing mode.",
 		"gh repo view --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed",
 		"gh api repos/<owner>/<repo>/rules/branches/<base> --paginate --jq '.[]'",
 		"`parameters.allowed_merge_methods`",

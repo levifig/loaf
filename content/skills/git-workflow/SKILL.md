@@ -1,9 +1,10 @@
 ---
 name: git-workflow
 description: >-
-  Covers branching strategies, commit conventions, PR creation, and the project's
-  merge strategy (squash, merge commit, or rebase). Use when creating branches,
-  writing commits, creating PRs, choosing how a PR lands, or managing git history.
+  Covers branching strategies, commit conventions, PR creation, the project's
+  landing mode (trunk or branch), and its merge strategy (squash, merge commit,
+  or rebase). Use when creating branches, writing commits, creating PRs, choosing
+  how work lands, or managing git history.
   Provides patterns for collaborative git workflows. Not for code style (use
   loaf-core), CI/CD pipelines (use infrastructure-management), or reviewing and
   merging a PR (use ship).
@@ -11,7 +12,7 @@ description: >-
 
 # Git Workflow
 
-Git conventions for branching, commits, PRs, and merge strategy.
+Git conventions for branching, commits, PRs, landing mode, and merge strategy.
 
 ## Contents
 - Critical Rules
@@ -22,6 +23,7 @@ Git conventions for branching, commits, PRs, and merge strategy.
 ## Critical Rules
 
 - Use Conventional Commits format for all commit messages
+- Land work in the project's landing mode: `git.landing` in `.agents/loaf.json`, `branch` or `trunk` (`loaf config check` validates it; unset means `branch`). Under `branch`, each shippable unit gets a branch and a pull request. Under `trunk`, commit on the default branch and land by pushing it: there is no feature branch, pull request, or merge strategy, so the rules below that name them do not apply, and every commit lands as written (see Landing Mode below). Either way, only the ship skill lands work.
 - Working-branch commits are complete implementation checkpoints. Keep each one atomic and buildable enough to support review, diagnosis, and safe continuation; do not commit partial or knowingly broken work.
 - A pull request is one shippable unit. Merge it only through the ship skill, which owns merge authority; never run a bare `gh pr merge` or merge directly into the default branch.
 - Land each PR with the project's merge strategy: `git.merge_strategy` in `.agents/loaf.json` (`squash`, `merge`, or `rebase`; `loaf config check` validates it), checked against the methods the repository settings and the base branch's rules allow (see Resolving the Merge Strategy below). When that strategy is not allowed, or no method is, stop before running `gh pr merge` and report the conflicting setting or rule; never switch methods silently.
@@ -43,7 +45,8 @@ Git conventions for branching, commits, PRs, and merge strategy.
 - Independent shippable roots have separate PRs unless an explicit human decision documents why one atomic landing is safer
 - Branch is up to date with its base branch before creating the PR
 - PR title is under 70 characters with PR# suffix convention
-- The merge strategy came from `git.merge_strategy` or the unset fallback, repository settings and branch rules allow it, and the landing matches it: a squash title and body, or a merge-commit body, describes the shipped outcome rather than replaying implementation commits; under rebase, every branch commit is a clean checkpoint
+- The work landed in the project's landing mode: under `trunk`, as commits pushed to the default branch without force and without a pull request
+- Under `branch`, the merge strategy came from `git.merge_strategy` or the unset fallback, repository settings and branch rules allow it, and the landing matches it: a squash title and body, or a merge-commit body, describes the shipped outcome rather than replaying implementation commits; under rebase, every branch commit is a clean checkpoint
 
 ## Quick Reference
 
@@ -55,11 +58,25 @@ Git conventions for branching, commits, PRs, and merge strategy.
 | Fix an earlier commit | `git commit --fixup=<sha>`, then `git rebase --autosquash <base>` (non-interactive) |
 | Push a rewritten branch | `git push --force-with-lease` |
 | Assemble stacked child | Verify `git merge-base --is-ancestor <root> <child>`, then run `git merge --ff-only <child>` from the root |
+| Select landing mode | `.agents/loaf.json` → `"git": {"landing": "trunk"}` (or `"branch"`, the default when unset) |
 | Select merge strategy | `.agents/loaf.json` → `"git": {"merge_strategy": "squash"}` (or `"merge"`, `"rebase"`); resolve and check it as in Resolving the Merge Strategy |
-| Merge a PR | Only through ship |
+| Land work | Only through ship: a PR merge under `branch`, a push to the default branch under `trunk` |
 | PR creation | `gh pr create --title "..." --body "..."` |
 
+### Landing Mode
+
+| | `branch` | `trunk` |
+|---|----------|---------|
+| Where commits go | One branch per shippable root | The default branch. When it is checked out in another worktree, commit on a scratch local branch that is never pushed under its own name |
+| Candidate ship reviews | The pull request's diff | The commits not yet on the remote default branch: `git log <remote>/<default>..HEAD` |
+| How ship lands it | `gh pr merge` with the merge strategy below | Rebase onto the fetched default branch when it moved, then push the reviewed commit by SHA, never forced: `git push --no-follow-tags <remote> <sha>:refs/heads/<default>` |
+| What lands | Per the merge strategy | Every commit as written, so each is a complete checkpoint whose message names the work reference when the project uses one |
+| Hosted checks | Run on the pull request before the merge | Run after the push; when one fails, fix or revert it before other work lands |
+| Correcting landed work | A new commit or `git revert`, never a rewrite | The same |
+
 ### Merge Strategy
+
+Applies only under the `branch` landing mode.
 
 | Strategy | Ship runs | What lands on the default branch | What to author |
 |----------|-----------|----------------------------------|----------------|
