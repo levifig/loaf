@@ -120,7 +120,7 @@ func (r Runner) runInstallWithOptions(options installOptions, out io.Writer, run
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, ansiBold("loaf install"))
 	fmt.Fprintln(out)
-	writeInstallDetection(out, tools, hasClaudeCode, loafRoot)
+	writeInstallDetection(out, tools, hasClaudeCode)
 
 	selectedTargets, err := r.selectedInstallTargets(options, tools, hasClaudeCode, out)
 	if err != nil {
@@ -238,7 +238,10 @@ func (r Runner) runInstallWithOptions(options installOptions, out io.Writer, run
 		installedTargets = append(installedTargets, opts.Target)
 	}
 	if containsString(selectedTargets, claudeCodeInstallTarget) {
-		if installed, _ := r.installClaudeCodePlugin(out, loafRoot); installed {
+		// Moving an earlier registration to the fixed folder needs an explicit
+		// --yes, like destructive cleanup: silence is never read as agreement.
+		allowMove := options.yes != nil && *options.yes
+		if installed, _ := r.installClaudeCodePlugin(out, loafRoot, allowMove); installed {
 			installedTargets = append(installedTargets, claudeCodeInstallTarget)
 		}
 	}
@@ -625,10 +628,10 @@ func anyInstallSymlinkRefusal(results map[string]installSymlinkResult) bool {
 	return false
 }
 
-func writeInstallDetection(out io.Writer, tools []detectedInstallTool, hasClaudeCode bool, loafRoot string) {
+func writeInstallDetection(out io.Writer, tools []detectedInstallTool, hasClaudeCode bool) {
 	if hasClaudeCode {
 		fmt.Fprintf(out, "  %s Claude Code detected\n", ansiGreen("✓"))
-		fmt.Fprintf(out, "    %s %s %s\n", ansiGray("Plugin via:"), ansiWhite("loaf install --to claude-code"), ansiGray("(registers "+loafRoot+" as its marketplace)"))
+		fmt.Fprintf(out, "    %s %s %s\n", ansiGray("Plugin via:"), ansiWhite("loaf install --to claude-code"), ansiGray("(copies the plugin to a fixed folder that Claude Code reads)"))
 		fmt.Fprintln(out)
 	}
 	for _, tool := range tools {

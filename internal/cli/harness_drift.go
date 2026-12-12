@@ -9,10 +9,11 @@ import (
 
 // Harness identities used by drift surfacing. Each one is an install key, so
 // the marker lookup stays on the same table install stamps markers with.
-// Claude Code is deliberately absent: its content ships through the plugin
-// marketplace, nothing here ever writes a marker into its config home, and
-// `loaf upgrade` cannot refresh it — so it has no drift to report and its
-// SessionStart variant stays silent (see journal_hook_claude.go).
+// Claude Code is deliberately absent: its content ships as a plugin read from
+// Loaf's fixed folder (see install_claude_code_folder.go), and nothing here
+// writes a version marker into its config home — so this table has no drift to
+// report for it and its SessionStart variant stays silent (see
+// journal_hook_claude.go).
 const (
 	harnessDriftCursor   = "cursor"
 	harnessDriftCodex    = "codex"

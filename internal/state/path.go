@@ -121,6 +121,17 @@ func (r PathResolver) dataHome() (string, error) {
 }
 
 
+// ClaudeCodePluginDir returns the fixed folder Claude Code reads the Loaf
+// plugin from. It sits beside the global database and is the same for every
+// Loaf version and install channel.
+func (r PathResolver) ClaudeCodePluginDir() (string, error) {
+	dataHome, err := r.dataHome()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dataHome, "loaf", "claude-code"), nil
+}
+
 // AuthDir returns the machine-local auth state directory beside the global database.
 func (r PathResolver) AuthDir() (string, error) {
 	dataHome, err := r.dataHome()

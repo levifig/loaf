@@ -210,10 +210,10 @@ loaf install --to cursor,claude-code  # name targets
 
 For Claude Code, choose one content source:
 
-- **Installed distribution:** `loaf install --to claude-code` registers that distribution as the `levifig-loaf` marketplace and installs `loaf@levifig-loaf`. Keep the source directory available while registered.
+- **Loaf's own copy:** `loaf install --to claude-code` copies the plugin that ships with your `loaf` into one fixed folder under Loaf's data directory (`~/.local/share/loaf/claude-code` by default), registers that folder as the `levifig-loaf` marketplace and installs `loaf@levifig-loaf`. The folder's path is the same for every version and install channel, and `loaf upgrade` updates it. Don't edit it by hand: Loaf reports an edited folder as a conflict and leaves it alone.
 - **GitHub main:** `claude plugin marketplace add levifig/loaf` followed by `claude plugin install loaf@levifig-loaf --scope user` lets Claude maintain its own checkout of current source. This can be newer than the latest CLI release.
 
-These are alternatives, not two simultaneous owners. Loaf refuses to replace a same-named marketplace pointing elsewhere. Inspect existing registrations before changing channels; native marketplace removal also uninstalls its plugins.
+These are alternatives, not two simultaneous owners. Loaf leaves a same-named marketplace it did not register alone and says so. An install Loaf registered at an earlier location, such as a source checkout or a release folder, moves to the fixed folder when you rerun install or upgrade with `--yes`; the plugin stays installed and enabled where it was. Inspect existing registrations before changing channels; native marketplace removal also uninstalls its plugins.
 
 The Claude plugin ships content and hooks only. Commands use `/loaf:name`, and hooks invoke bare `loaf` from user-managed PATH without a bundled binary, private pin, or fallback. You choose the runtime and upgrade it when required capabilities are missing. Plugin installation does not acquire or switch that runtime.
 
@@ -233,7 +233,7 @@ claude plugin marketplace update levifig-loaf
 claude plugin update loaf@levifig-loaf --scope user
 ```
 
-Restart existing Claude sessions after a plugin refresh. A distribution-driven Loaf upgrade will report a conflict for a differently sourced Claude marketplace; narrow other harness updates with `--to cursor,opencode,codex,amp` as appropriate.
+Restart existing Claude sessions after a plugin refresh; a new session reads the updated folder. `loaf upgrade` reports a differently sourced Claude marketplace and does not change it; narrow other harness updates with `--to cursor,opencode,codex,amp` as appropriate.
 
 When only selected artifacts should change, use plan IDs from the dry run:
 
@@ -280,7 +280,7 @@ Activating a verified copy is a manual, quiesced operator procedure, not an auto
 | OpenCode | `~/.config/opencode/` or `~/.opencode/` |
 | Cursor | `~/.cursor/` |
 | Shared skills | `~/.agents/skills/` for supported store-sharing harnesses |
-| Claude Code | Claude-managed marketplace and plugin cache |
+| Claude Code | `~/.local/share/loaf/claude-code/` (or under `$XDG_DATA_HOME/loaf/`), registered with Claude Code as a marketplace |
 | Codex | `$CODEX_HOME` or `~/.codex/` for hooks/policy; shared skills where supported |
 | Amp | `~/.amp/` plus configured skill/plugin locations |
 

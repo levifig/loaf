@@ -80,6 +80,8 @@ type artifactPlanDecision struct {
 	Desired       string `json:"-"`
 	LiveSHA256    string `json:"live_sha256,omitempty"`
 	DesiredSHA256 string `json:"desired_sha256,omitempty"`
+	// ConsentRequired marks an action that applies only with an explicit --yes.
+	ConsentRequired bool `json:"consent_required,omitempty"`
 }
 
 type deprecationPlanEntry struct {
@@ -1178,6 +1180,19 @@ func installPlanConsentRequired(plan installDryRunPlan) bool {
 			return true
 		}
 	}
+	return installPlanTargetConsentRequired(plan)
+}
+
+// installPlanTargetConsentRequired reports a target action that needs --yes,
+// such as moving the Claude Code marketplace to its fixed folder.
+func installPlanTargetConsentRequired(plan installDryRunPlan) bool {
+	for _, target := range plan.Targets {
+		for _, artifact := range target.Artifacts {
+			if artifact.ConsentRequired {
+				return true
+			}
+		}
+	}
 	return false
 }
 
@@ -1328,7 +1343,11 @@ func writeInstallDryRunHuman(out io.Writer, plan installDryRunPlan) {
 			fmt.Fprintf(out, "    %s %s\n", ansiYellow("⚠"), target.Note)
 		}
 		for _, artifact := range target.Artifacts {
-			fmt.Fprintf(out, "    %s %s %s%s\n", planActionGlyph(artifact.Action), artifact.Action, artifact.ID, planDetailSuffix(artifact.Detail))
+			consent := ""
+			if artifact.ConsentRequired {
+				consent = " " + ansiYellow("(needs --yes)")
+			}
+			fmt.Fprintf(out, "    %s %s %s%s%s\n", planActionGlyph(artifact.Action), artifact.Action, artifact.ID, planDetailSuffix(artifact.Detail), consent)
 			writePlanDiff(out, artifact.Diff)
 		}
 		fmt.Fprintln(out)
@@ -1380,7 +1399,10 @@ func writeInstallDryRunHuman(out io.Writer, plan installDryRunPlan) {
 		}
 		fmt.Fprintln(out)
 	}
-	if plan.ConsentRequired {
+	switch {
+	case installPlanTargetConsentRequired(plan):
+		fmt.Fprintf(out, "  %s Explicit consent (--yes) is required to apply the actions marked \"needs --yes\".\n", ansiYellow("⚠"))
+	case plan.ConsentRequired:
 		fmt.Fprintf(out, "  %s Explicit consent (--yes) is required to apply destructive deprecation cleanup.\n", ansiYellow("⚠"))
 	}
 }

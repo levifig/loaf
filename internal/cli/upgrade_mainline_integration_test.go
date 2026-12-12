@@ -29,7 +29,7 @@ func TestScopedUpgradeDoesNotConsultUnselectedClaude(t *testing.T) {
 	for _, dryRun := range []bool{true, false} {
 		t.Run(map[bool]string{true: "preview", false: "apply"}[dryRun], func(t *testing.T) {
 			root, _ := setupScopedUpgradeFixture(t)
-			writeClaudeMarketplaceManifest(t, root)
+			writeClaudePluginDistribution(t, root, "ship\n")
 			claudePath := filepath.Join(root, "bin", "claude")
 			writeInstallFile(t, claudePath, "#!/bin/sh\nexit 1\n")
 			if err := os.Chmod(claudePath, 0o755); err != nil {
@@ -401,7 +401,7 @@ func TestScopedUpgradeRejectsLegacyWholeTargetBeforeWrites(t *testing.T) {
 
 func TestUpgradeTargetPlanHonorsExplicitFilter(t *testing.T) {
 	root, _ := setupScopedUpgradeFixture(t)
-	writeClaudeMarketplaceManifest(t, root)
+	writeClaudePluginDistribution(t, root, "ship\n")
 	r := Runner{ClaudePluginCLI: forbiddenScopedClaudeCLI{t}}
 	options, err := parseUpgradeArgs([]string{"--to", "cursor", "--dry-run"})
 	if err != nil {
