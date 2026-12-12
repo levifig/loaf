@@ -460,6 +460,9 @@ func setupInstallCommandFixture(t *testing.T) (string, string) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	// Loaf's data directory holds the Claude Code plugin folder; keep it in the
+	// fixture home so no test can write the real one.
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
 	t.Setenv("CODEX_HOME", "")
 	t.Setenv("PATH", bin)
 	// The Loaf-repo detector reads the state database. Point it at a path that

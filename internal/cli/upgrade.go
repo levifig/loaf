@@ -101,10 +101,12 @@ func (r Runner) runUpgrade(args []string, out io.Writer, runtimeRoot string) err
 	if err != nil && !errors.As(err, &skillConflicts) {
 		return err
 	}
-	// Claude Code holds the plugin in its own cache, so its refresh goes through
-	// the claude CLI rather than a content sync; `--to` narrows it like the rest.
+	// Claude Code reads the plugin from Loaf's fixed folder, so its refresh is a
+	// sync of that folder; `--to` narrows it like the rest. Moving an earlier
+	// registration there needs an explicit --yes.
 	if refreshClaudeCode {
-		if err := r.upgradeClaudeCodePlugin(out, loafRoot); err != nil {
+		allowMove := options.yes != nil && *options.yes
+		if err := r.upgradeClaudeCodePlugin(out, loafRoot, allowMove); err != nil {
 			failedTargets = append(failedTargets, claudeCodeInstallTarget)
 		}
 		fmt.Fprintln(out)
